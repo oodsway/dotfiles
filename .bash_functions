@@ -114,17 +114,21 @@ function kernelcheck () {
 }
 
 function shofuncs () {
-# display list of function by name
-    if [ -f ~/.bash_functions ]; then
-        grep -E '^function' ~/.bash_functions
-    fi
-}
+# list functions in ~/.bash_functions (use -h for descriptions)
+    [[ -f ~/.bash_functions ]] || return 1
 
-function shofuncs-hint () {
-# list functions and their descriptions from ~/.bash_functions
-    if [[ -f ~/.bash_functions ]]; then
-        grep -A 1 -E '^function ' ~/.bash_functions
-    fi
+    case "$1" in
+        -h|--hint)
+            grep --no-group-separator -A 1 -E '^function ' ~/.bash_functions
+            ;;
+        "")
+            grep -E '^function ' ~/.bash_functions
+            ;;
+        \?|*)
+            echo "Usage: shofuncs [-h|--hint]"
+            return 1
+            ;;
+    esac
 }
 
 function utc () {
