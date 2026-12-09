@@ -1,6 +1,7 @@
 # Custom .bashrc functions:
 # Date: 2019-07-04
 # Comment: fixed sourcing errors with explicit function definition
+# updated: 2026-12-08
 
 function fprhost () {
 # get fingerprint of host(s) prior to ssh
@@ -64,17 +65,65 @@ function makehist () {
 
 function rccheck () {
 # show uninstalled (rc) packages
-    dpkg -l | grep ^rc | awk '{print $2}'
+    dpkg -l | awk '/^rc/ {print $2}'
 }
 
 function rcpurge () {
-# purge uninstalled packages
-    sudo apt-get remove --purge $(dpkg -l | grep ^rc | awk '{print $2}' | tr '\n' ' ')
+# purge uninstalled (rc) packages
+    local pkgs
+    mapfile -t pkgs < <(rccheck)
+
+    if (( ${#pkgs[@]} == 0 )); then
+        echo "No rc packages to purge."
+        return 0
+    fi
+
+    sudo apt purge "${pkgs[@]}"
+}
+
+function kernelcheck () {
+# show orphaned kernel directories in /lib/modules and /usr/src
+    local installed
+    installed=$(dpkg-query -W -f='${Status}\t${Package}\n' 'linux-image-[0-9]*' 'linux-headers-[0-9]*' 2>/dev/null \
+        | awk -F'\t' '$1 == "install ok installed" {
+            sub(/^linux-(image|headers)-/, "", $2)
+            print $2
+        }' | sort -u)
+
+    local dir ver found=0
+
+    for dir in /lib/modules/*; do
+        [[ -d "$dir" ]] || continue
+        ver=$(basename "$dir")
+        if ! grep -qxF "$ver" <<< "$installed"; then
+            printf "Orphaned module dir: %s\n" "$dir"
+            found=1
+        fi
+    done
+
+    for dir in /usr/src/linux-headers-*; do
+        [[ -d "$dir" ]] || continue
+        ver=${dir#/usr/src/linux-headers-}
+        if ! grep -qxF "$ver" <<< "$installed"; then
+            printf "Orphaned header dir: %s\n" "$dir"
+            found=1
+        fi
+    done
+
+    (( found == 0 )) && echo "No orphaned kernel directories found."
 }
 
 function shofuncs () {
+# display list of function by name
     if [ -f ~/.bash_functions ]; then
         grep -E '^function' ~/.bash_functions
+    fi
+}
+
+function shofuncs-hint () {
+# list functions and their descriptions from ~/.bash_functions
+    if [[ -f ~/.bash_functions ]]; then
+        grep -A 1 -E '^function ' ~/.bash_functions
     fi
 }
 
