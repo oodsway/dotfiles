@@ -117,12 +117,17 @@ shofuncs () {
 # list functions in ~/.bash_functions (use -h for descriptions)
     [[ -f ~/.bash_functions ]] || return 1
 
+    local green=$'\033[0;32m'
+    local reset=$'\033[0m'
+
     case "$1" in
         -h|--hint)
-            grep --no-group-separator -A 1 -E '^[a-zA-Z0-9_-]+ ?\(\)' ~/.bash_functions | sed 's/ *{//'
+            grep --no-group-separator -A 1 -E '^[a-zA-Z0-9_-]+ ?\(\)' ~/.bash_functions \
+                | sed -E "s/^([a-zA-Z0-9_-]+ ?\(\)) *\{/${green}\1${reset}/"
             ;;
         "")
-            grep -E '^[a-zA-Z0-9_-]+ ?\(\)' ~/.bash_functions | sed 's/ *{//'
+            grep -E '^[a-zA-Z0-9_-]+ ?\(\)' ~/.bash_functions \
+                | sed -E "s/^([a-zA-Z0-9_-]+ ?\(\)) *\{/${green}\1${reset}/"
             ;;
         \?|*)
             echo "Usage: shofuncs [-h|--hint]"
