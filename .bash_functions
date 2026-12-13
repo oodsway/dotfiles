@@ -114,26 +114,19 @@ kernelcheck () {
 }
 
 shofuncs () {
-# list functions in ~/.bash_functions (use -h for descriptions)
+# list functions and descriptions in ~/.bash_functions
     [[ -f ~/.bash_functions ]] || return 1
 
     local green=$'\033[0;32m'
     local reset=$'\033[0m'
 
-    case "$1" in
-        -h|--hint)
-            grep --no-group-separator -A 1 -E '^[a-zA-Z0-9_-]+ ?\(\)' ~/.bash_functions \
-                | sed -E "s/^([a-zA-Z0-9_-]+ ?\(\)) *\{/${green}\1${reset}/"
-            ;;
-        "")
-            grep -E '^[a-zA-Z0-9_-]+ ?\(\)' ~/.bash_functions \
-                | sed -E "s/^([a-zA-Z0-9_-]+ ?\(\)) *\{/${green}\1${reset}/"
-            ;;
-        \?|*)
-            echo "Usage: shofuncs [-h|--hint]"
-            return 1
-            ;;
-    esac
+    awk -v g="$green" -v r="$reset" '
+    /^[a-zA-Z0-9_-]+ ?\(\)/ {
+        sub(/ *\{/, "", $0)
+        func_name = $0
+        getline desc
+        printf "%s%-16s%s  %s\n", g, func_name, r, desc
+    }' ~/.bash_functions
 }
 
 utc () {
