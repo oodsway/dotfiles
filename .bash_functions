@@ -3,7 +3,7 @@
 # Comment: fixed sourcing errors with explicit function definition
 # updated: 2026-12-08
 
-function fprhost () {
+fprhost () {
 # get fingerprint of host(s) prior to ssh
 # 1st get host ip address: https://stackoverflow.com/questions/21336126
     local a=$(ip route get 8.8.8.8 | awk -F"src " 'NR==1{split($2,a," ");print a[1]}')
@@ -13,7 +13,7 @@ function fprhost () {
     rm -f "$f"
 }
 
-function fprnet () {
+fprnet () {
 # get fingerprints of any systems on 192.168.3.0/24 subnet
     local f=$(mktemp)
     ssh-keyscan 192.168.3.{1..255} > "$f" 2>/dev/null
@@ -21,7 +21,7 @@ function fprnet () {
     rm -f "$f"
 }
 
-function gethist () {
+gethist () {
 # save unique commands from ~/.bash_history
 # awk source-1: https://stackoverflow.com/questions/11532157/
 # awk source-2: https://stackoverflow.com/questions/1444406/
@@ -32,7 +32,7 @@ function gethist () {
     fi
 }
 
-function goup () {
+goup () {
 # cd up n levels; allows for cd -; tests for valid number of levels
     local i=${1:-1}
     max=$(pwd | awk -F/ '{print NF-2}')
@@ -43,14 +43,14 @@ function goup () {
     fi
 }
 
-function gpgfprfmt () {
+gpgfprfmt () {
 # reformat gpg fingerprint with colons
     gpg -k "$1"
     printf '%s %s\n' 'colon formatted full fingerprint for' "$1"
     gpg -k --with-colons "$1" | grep fpr | sed 's/[fpr|:]//g;s/../&:/g;s/:$//g'
 }
 
-function makehist () {
+makehist () {
 # create a file containing ALL unique commands in ~/bash-history directory
 # awk source-1: https://stackoverflow.com/questions/11532157/
 # awk source-2: https://stackoverflow.com/questions/1444406/
@@ -63,12 +63,12 @@ function makehist () {
     fi
 }
 
-function rccheck () {
+rccheck () {
 # show uninstalled (rc) packages
     dpkg -l | awk '/^rc/ {print $2}'
 }
 
-function rcpurge () {
+rcpurge () {
 # purge uninstalled (rc) packages
     local pkgs
     mapfile -t pkgs < <(rccheck)
@@ -81,7 +81,7 @@ function rcpurge () {
     sudo apt purge "${pkgs[@]}"
 }
 
-function kernelcheck () {
+kernelcheck () {
 # show orphaned kernel directories in /lib/modules and /usr/src
     local installed
     installed=$(dpkg-query -W -f='${Status}\t${Package}\n' 'linux-image-[0-9]*' 'linux-headers-[0-9]*' 2>/dev/null \
@@ -113,16 +113,16 @@ function kernelcheck () {
     (( found == 0 )) && echo "No orphaned kernel directories found."
 }
 
-function shofuncs () {
+shofuncs () {
 # list functions in ~/.bash_functions (use -h for descriptions)
     [[ -f ~/.bash_functions ]] || return 1
 
     case "$1" in
         -h|--hint)
-            grep --no-group-separator -A 1 -E '^function ' ~/.bash_functions
+            grep --no-group-separator -A 1 -E '^[a-zA-Z0-9_-]+ ?\(\)' ~/.bash_functions | sed 's/ *{//'
             ;;
         "")
-            grep -E '^function ' ~/.bash_functions
+            grep -E '^[a-zA-Z0-9_-]+ ?\(\)' ~/.bash_functions | sed 's/ *{//'
             ;;
         \?|*)
             echo "Usage: shofuncs [-h|--hint]"
@@ -131,7 +131,7 @@ function shofuncs () {
     esac
 }
 
-function utc () {
+utc () {
 # show time in UTC
     date -Ru | awk '{printf "%s %s\n", $4, $5 }'
 }
