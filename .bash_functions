@@ -14,12 +14,42 @@ fprhost () {
 }
 
 fprnet () {
-# get fingerprints of any systems on 192.168.3.0/24 subnet
-    local f=$(mktemp)
-    ssh-keyscan 192.168.3.{1..255} > "$f" 2>/dev/null
-    ssh-keygen -lf "$f"
+    local key_opts=(-t ed25519)
+    local OPTIND opt
+
+    while getopts "at:" opt; do
+        case "$opt" in
+            a) key_opts=() ;;
+            t) key_opts=(-t "$OPTARG") ;;
+            *) echo "Usage: fprnet [-a | -t key_type] [subnet_prefix]" >&2; return 1 ;;
+        esac
+    done
+    shift $((OPTIND - 1))
+
+    # Default to 192.168.3, strip any trailing dot or .0/24 if provided
+    local subnet="${1:-192.168.3}"
+    subnet="${subnet%.0/24}"
+    subnet="${subnet%.}"
+
+    local f
+    f=$(mktemp)
+    printf "${subnet}.%d\n" {1..254} | xargs -P 32 -n 8 ssh-keyscan -T 1 "${key_opts[@]}" > "$f" 2>/dev/null
+
+    if [[ -s "$f" ]]; then
+        {
+            printf "IP\tTYPE\tBITS\tFINGERPRINT\n"
+            ssh-keygen -lf "$f" | awk '{
+                gsub(/[()]/, "", $4)
+                printf "%s\t%s\t%s\t%s\n", $3, $4, $1, $2
+            }' | sort -V
+        } | column -t -s $'\t'
+    else
+        echo "No SSH hosts found on ${subnet}.0/24."
+    fi
+
     rm -f "$f"
 }
+
 
 gethist () {
 # save unique commands from ~/.bash_history
