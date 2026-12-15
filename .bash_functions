@@ -1,7 +1,7 @@
 # Custom .bashrc functions:
 # Date: 2019-07-04
 # Comment: fixed sourcing errors with explicit function definition
-# updated: 2026-12-08
+# updated: 2026-12-15
 
 fprhost () {
 # get fingerprint of host(s) prior to ssh
