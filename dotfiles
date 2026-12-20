@@ -3,9 +3,18 @@
 # Date: 2019-06-16
 # Author: Woods Wannamaker
 # Purpose: Link, unlink, or check status of dotfiles in ~/
-# Source: Modified from
-# https://github.com/lawrencesystems/dotfiles
+# Usage: dotfiles [-l|--link] [-u|--unlink] [-s|--status] [-h|--help]
+#        -l, --link    Backup existing regular files (.dtbak) and create symlinks
+#        -u, --unlink  Remove symlinks pointing to dotfiles and restore .dtbak
+#        -s, --status  Show current link and backup status
+#        -h, --help    Display usage information
+# Original source modified: https://github.com/lawrencesystems/dotfiles
+# 
 # Modified: 2026-12-20
+#   - Combined link-dotfiles and unlink-dotfiles into single script
+#   - Added -l/--link, -u/--unlink, -s/--status, and -h/--help flags
+#   - Resolved script path via readlink -f so ~/bin symlinks work from anywhere
+#   - Verified symlink targets before unlinking or overwriting
 
 # Definitions
 script_dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
