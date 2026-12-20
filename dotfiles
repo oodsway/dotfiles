@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+
+# Date: 2019-06-16
+# Author: Woods Wannamaker
+# Purpose: Link, unlink, or check status of dotfiles in ~/
+# Source: Modified from
+# https://github.com/lawrencesystems/dotfiles
+# Modified: 2026-12-20
+
+# Definitions
+script_dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+dotfiles=( ".bash_aliases" ".bash_functions" ".bashrc" ".tmux.conf" ".vimrc" )
+action=""
+
+usage () {
+    printf "\nUsage: %s [OPTION]\n\n" "$(basename "$0")"
+    printf "  -l, --link      Backup existing files (.dtbak) and create symlinks\n"
+    printf "  -u, --unlink    Remove symlinks pointing to dotfiles and restore .dtbak\n"
+    printf "  -s, --status    Show current link and backup status\n"
+    printf "  -h, --help      Display this help message\n\n"
+}
+
+link_files () {
+
+for file in "${dotfiles[@]}"
+do
+    if [ ! -e "$script_dir"/"$file" ]
+    then
+        printf "Warning: %s not found in %s, skipping.\n" "$file" "$script_dir" >&2
+        continue
+    fi
+
+    if [ -e ~/"$file" ] && [ ! -h ~/"$file" ]
+    then
+        mv -f ~/"$file"{,.dtbak}
+        printf "Backed up ~/%s -> ~/%s.dtbak\n" "$file" "$file"
+    fi
+
+    if [ ! -h ~/"$file" ] || [ "$(readlink ~/"$file")" != "$script_dir"/"$file" ]
+    then
+        ln -snf "$script_dir"/"$file" ~/"$file"
+        printf "Linked ~/%s -> %s/%s\n" "$file" "$script_dir" "$file"
+    fi
+done
+
+}
+
+unlink_files () {
+
+for file in "${dotfiles[@]}"
+do
+    if [ -h ~/"$file" ] && [ "$(readlink ~/"$file")" = "$script_dir"/"$file" ]
+    then
+        rm -f ~/"$file"
+        printf "Removed symlink ~/%s\n" "$file"
+    fi
+
+    if [ -e ~/"$file".dtbak ] && [ ! -e ~/"$file" ]
+    then
+        mv -f ~/"$file"{.dtbak,}
+        printf "Restored ~/%s from ~/%s.dtbak\n" "$file" "$file"
+    fi
+done
+
+}
+
+status_files () {
+
+for file in "${dotfiles[@]}"
+do
+    if [ -h ~/"$file" ] && [ "$(readlink ~/"$file")" = "$script_dir"/"$file" ]
+    then
+        printf "[LINKED]   ~/%s -> %s/%s\n" "$file" "$script_dir" "$file"
+    elif [ -h ~/"$file" ]
+    then
+        printf "[OTHER]    ~/%s -> %s\n" "$file" "$(readlink ~/"$file")"
+    elif [ -e ~/"$file" ]
+    then
+        printf "[REGULAR]  ~/%s (not linked)\n" "$file"
+    else
+        printf "[MISSING]  ~/%s\n" "$file"
+    fi
+
+    if [ -e ~/"$file".dtbak ]
+    then
+        printf "           └─ backup exists: ~/%s.dtbak\n" "$file"
+    fi
+done
+
+}
+
+# Parse arguments
+case "$1" in
+    -l|--link)
+        action="link"
+        ;;
+    -u|--unlink)
+        action="unlink"
+        ;;
+    -s|--status)
+        action="status"
+        ;;
+    -h|--help|"")
+        usage
+        exit 0
+        ;;
+    *)
+        printf "\nError! Unknown option: %s\n" "$1" >&2
+        usage
+        exit 1
+        ;;
+esac
+
+# Verify script location and run
+if [ "$(basename "$script_dir")" = "dotfiles" ]
+then
+    case "$action" in
+        link)   link_files ;;
+        unlink) unlink_files ;;
+        status) status_files ;;
+    esac
+else
+    printf "\n%s\n\n" "Error! Script must reside in the dotfiles directory." >&2
+    exit 1
+fi
