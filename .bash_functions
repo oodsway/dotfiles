@@ -14,6 +14,7 @@ fprhost () {
 }
 
 fprnet () {
+# parallel scan subnet; returns sorted ssh fingerprints [-a | -t type]
     local key_opts=(-t ed25519)
     local OPTIND opt
 
@@ -141,6 +142,23 @@ kernelcheck () {
     done
 
     (( found == 0 )) && echo "No orphaned kernel directories found."
+}
+
+shoalias () {
+# list custom aliases and commands in ~/.bash_aliases
+    [[ -f ~/.bash_aliases ]] || return 1
+
+    local green=$'\033[0;32m'
+    local reset=$'\033[0m'
+
+    awk -F'=' -v g="$green" -v r="$reset" '
+    /^alias / {
+        name = $1
+        sub(/^alias /, "", name)
+        cmd = substr($0, index($0, "=") + 1)
+        gsub(/^'\''|'\''$|^"|"$/, "", cmd)
+        printf "%s%-16s%s  %s\n", g, name, r, cmd
+    }' ~/.bash_aliases
 }
 
 shofuncs () {
