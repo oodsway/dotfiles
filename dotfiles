@@ -15,11 +15,17 @@
 #   - Added -l/--link, -u/--unlink, -s/--status, and -h/--help flags
 #   - Resolved script path via readlink -f so ~/bin symlinks work from anywhere
 #   - Verified symlink targets before unlinking or overwriting
+# Modified: 2026-12-21
+#   - Colorized status, link, and unlink output messages
 
 # Definitions
 script_dir="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 dotfiles=( ".bash_aliases" ".bash_functions" ".bashrc" ".tmux.conf" ".vimrc" )
 action=""
+green=$'\033[0;32m'
+yellow=$'\033[0;33m'
+red=$'\033[0;31m'
+reset=$'\033[0m'
 
 usage () {
     printf "\nUsage: %s [OPTION]\n\n" "$(basename "$0")"
@@ -35,20 +41,20 @@ for file in "${dotfiles[@]}"
 do
     if [ ! -e "$script_dir"/"$file" ]
     then
-        printf "Warning: %s not found in %s, skipping.\n" "$file" "$script_dir" >&2
+        printf "%sWarning:%s %s not found in %s, skipping.\n" "$yellow" "$reset" "$file" "$script_dir" >&2
         continue
     fi
 
     if [ -e ~/"$file" ] && [ ! -h ~/"$file" ]
     then
         mv -f ~/"$file"{,.dtbak}
-        printf "Backed up ~/%s -> ~/%s.dtbak\n" "$file" "$file"
+        printf "%sBacked up%s ~/%s -> ~/%s.dtbak\n" "$yellow" "$reset" "$file" "$file"
     fi
 
     if [ ! -h ~/"$file" ] || [ "$(readlink ~/"$file")" != "$script_dir"/"$file" ]
     then
         ln -snf "$script_dir"/"$file" ~/"$file"
-        printf "Linked ~/%s -> %s/%s\n" "$file" "$script_dir" "$file"
+        printf "%sLinked%s ~/%s -> %s/%s\n" "$green" "$reset" "$file" "$script_dir" "$file"
     fi
 done
 
@@ -61,13 +67,13 @@ do
     if [ -h ~/"$file" ] && [ "$(readlink ~/"$file")" = "$script_dir"/"$file" ]
     then
         rm -f ~/"$file"
-        printf "Removed symlink ~/%s\n" "$file"
+        printf "%sRemoved symlink%s ~/%s\n" "$red" "$reset" "$file"
     fi
 
     if [ -e ~/"$file".dtbak ] && [ ! -e ~/"$file" ]
     then
         mv -f ~/"$file"{.dtbak,}
-        printf "Restored ~/%s from ~/%s.dtbak\n" "$file" "$file"
+        printf "%sRestored%s ~/%s from ~/%s.dtbak\n" "$green" "$reset" "$file" "$file"
     fi
 done
 
@@ -79,15 +85,15 @@ for file in "${dotfiles[@]}"
 do
     if [ -h ~/"$file" ] && [ "$(readlink ~/"$file")" = "$script_dir"/"$file" ]
     then
-        printf "[LINKED]   ~/%s -> %s/%s\n" "$file" "$script_dir" "$file"
+        printf "%s[LINKED]%s   ~/%s -> %s/%s\n" "$green" "$reset" "$file" "$script_dir" "$file"
     elif [ -h ~/"$file" ]
     then
-        printf "[OTHER]    ~/%s -> %s\n" "$file" "$(readlink ~/"$file")"
+        printf "%s[OTHER]%s    ~/%s -> %s\n" "$yellow" "$reset" "$file" "$(readlink ~/"$file")"
     elif [ -e ~/"$file" ]
     then
-        printf "[REGULAR]  ~/%s (not linked)\n" "$file"
+        printf "%s[REGULAR]%s  ~/%s (not linked)\n" "$yellow" "$reset" "$file"
     else
-        printf "[MISSING]  ~/%s\n" "$file"
+        printf "%s[MISSING]%s  ~/%s\n" "$red" "$reset" "$file"
     fi
 
     if [ -e ~/"$file".dtbak ]
@@ -114,7 +120,7 @@ case "$1" in
         exit 0
         ;;
     *)
-        printf "\nError! Unknown option: %s\n" "$1" >&2
+        printf "\n%sError!%s Unknown option: %s\n" "$red" "$reset" "$1" >&2
         usage
         exit 1
         ;;
@@ -129,6 +135,6 @@ then
         status) status_files ;;
     esac
 else
-    printf "\n%s\n\n" "Error! Script must reside in the dotfiles directory." >&2
+    printf "\n%sError!%s Script must reside in the dotfiles directory.\n\n" "$red" "$reset" >&2
     exit 1
 fi
